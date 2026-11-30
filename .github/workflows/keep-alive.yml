@@ -1,0 +1,37 @@
+
+name: Supabase Keep Alive
+
+on:
+  schedule:
+    - cron: '0 12 * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  keep-alive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Atualizar atividade do Supabase
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+          KEEP_ALIVE_TOKEN: ${{ secrets.KEEP_ALIVE_TOKEN }}
+        run: |
+          set -euo pipefail
+
+          RESPONSE=$(curl --fail --silent --show-error \
+            --max-time 30 \
+            -X POST "$SUPABASE_URL/rest/v1/rpc/keep_alive_ping" \
+            -H "apikey: $SUPABASE_KEY" \
+            -H "Content-Type: application/json" \
+            -d "{\"p_token\":\"$KEEP_ALIVE_TOKEN\"}")
+
+          if [ "$RESPONSE" != "true" ]; then
+            echo "Falha ao atualizar atividade."
+            exit 1
+          fi
+
+          echo "Supabase atualizado com sucesso!"
